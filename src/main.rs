@@ -1,7 +1,7 @@
 use crossbeam_channel::bounded;
 use edlib_rs::edlibrs::*;
 use kseq::parse_path;
-use log::info;
+use log::{info, warn};
 use mimalloc::MiMalloc;
 use nohash_hasher::IntMap;
 use parking_lot::RwLock;
@@ -1409,6 +1409,13 @@ fn main() {
                             (record.seq_len() as f32 * opt.map_fra) as usize,
                         )
                     {
+                        continue;
+                    }
+
+                    let ref_span = &ref_seqs[record.tid() as usize][ref_start..ref_end];
+                    if ref_span.iter().any(|&base| !matches!(base, b'A' | b'C' | b'G' | b'T')){
+                        warn!("Skipping alignment for read {} because its reference span contains non-ACGT bases.",
+                            String::from_utf8_lossy(record.qname()),);                        
                         continue;
                     }
 
