@@ -1,5 +1,4 @@
 use crossbeam_channel::bounded;
-use edlib_rs::edlibrs::*;
 use kseq::parse_path;
 use log::{info, warn};
 use mimalloc::MiMalloc;
@@ -24,6 +23,8 @@ use std::{
 
 #[global_allocator]
 static GLOBAL: MiMalloc = MiMalloc;
+
+mod edlib;
 
 mod mlib;
 use mlib::{FileIO, resource_str, update_checker};
@@ -702,40 +703,11 @@ fn read2kmer(
 ) -> (impl Iterator<Item = (u32, ErrorPattern)>, f32) {
     assert!(k <= 16);
     let (left_half_k, right_half_k) = (k >> 1, k - (k >> 1));
-    let config = EdlibAlignConfigRs {
-        task: EdlibAlignTaskRs::EDLIB_TASK_PATH,
-        ..Default::default()
-    };
-    let align_res = edlibAlignRs(ref_seq, read_seq, &config);
+    let alignment = edlib::align_path(ref_seq, read_seq);
     let mut kmer_positions = Vec::with_capacity(ref_seq.len());
 
-    // let mut read_aln_seq = Vec::with_capacity(read_seq.len());
-    // let mut ref_aln_seq = Vec::with_capacity(ref_seq.len());
-    // let mut ref_seq_i = 0;
-    // let mut read_seq_i = 0;
-    // if let Some(ref ops) = align_res.alignment {
-    //  for op in ops.into_iter().copied() {
-    //      if op == 0 || op == 3{
-    //          ref_aln_seq.push(ref_seq[ref_seq_i]);
-    //          ref_seq_i += 1;
-    //          read_aln_seq.push(read_seq[read_seq_i]);
-    //          read_seq_i += 1;
-    //      }else if op == 1{
-    //          ref_aln_seq.push(ref_seq[ref_seq_i]);
-    //          ref_seq_i += 1;
-    //          read_aln_seq.push(b'-');
-    //      }else{
-    //          ref_aln_seq.push(b'-');
-    //          read_aln_seq.push(read_seq[read_seq_i]);
-    //          read_seq_i += 1;
-    //      }
-    //  }
-    // }
-    // assert!(ref_seq_i == ref_seq.len() && read_seq_i == read_seq.len());
-    // println!("read:{}\nref :{}\n", &String::from_utf8_lossy(&read_aln_seq), &String::from_utf8_lossy(&ref_aln_seq));
-
     let mut identity = 0.;
-    if let Some(ops) = align_res.alignment {
+    if let Some(ops) = alignment {
         identity = ops.iter().filter(|x| **x == 0).count() as f32 / ops.len() as f32;
         if let Some((
             (ref_left_offset, ref_right_offset),

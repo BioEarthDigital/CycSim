@@ -55,4 +55,14 @@ fn set_update_checker() {
 fn main() {
     set_git_version();
     set_update_checker();
+
+    cc::Build::new()
+        .cpp(true)
+        .std("c++11")
+        .include("vendor/edlib")
+        .file("vendor/edlib/edlib.cpp")
+        .file("src/edlib_bridge.cpp")
+        // Preserve Cargo's existing package-file change detection.
+        .emit_rerun_if_env_changed(false)
+        .compile("cycsim_edlib");
 }
